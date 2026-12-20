@@ -57,10 +57,9 @@ struct PreviewPane: View {
         let base = "Feuille \(sheet + 1) sur \(layout.sheetCount)"
         let named = perRow == 1 ? base : base + (face == 0 ? " · recto" : " · verso")
         let i = sheet * perRow + face
-        guard i < layout.sides.count, let first = layout.sides[i].placements.first?.pageIndex,
-              let last = layout.sides[i].placements.last?.pageIndex else { return named }
-        if let tile = layout.sides[i].placements.first?.tile { return named + " · page \(first + 1), morceau \(tile.name)" }
-        return named + (first == last ? " · page \(first + 1)" : " · pages \(first + 1) à \(last + 1)")
+        guard i < layout.sides.count, let pages = layout.sides[i].pageNames else { return named }
+        if let tile = layout.sides[i].placements.first?.tile { return named + " · \(pages), morceau \(tile.name)" }
+        return named + " · " + pages
     }
 
     /// À 100 %, une feuille entière (ou la paire recto/verso) tient dans la fenêtre.

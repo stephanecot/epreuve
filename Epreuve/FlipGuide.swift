@@ -97,9 +97,8 @@ struct FlipGuide: View {
     private var edgePlace: String { upright ? "en bas" : "au fond" }
 
     private func pageName(_ sheet: Int) -> String {
-        let p = duplex.front(sheet).placements
-        guard let a = p.first?.pageIndex, let b = p.last?.pageIndex else { return "Page vide" }
-        return a == b ? "Page \(a + 1)" : "Pages \(a + 1) à \(b + 1)"
+        guard let name = duplex.front(sheet).pageNames else { return "Page vide" }
+        return "P" + name.dropFirst()
     }
 
     var body: some View {

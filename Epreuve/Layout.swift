@@ -29,6 +29,7 @@ struct PrintSettings: Equatable {
     var posterSheets = 2          // largeur de l'affiche, en feuilles
     var posterOverlapMM = 10.0    // bande de collage entre deux feuilles
     var excluded: Set<Int> = []   // pages ignorées (rang à partir de 0)
+    var order: [Int] = []         // ordre d'impression choisi à la main ; vide = celui du document
 }
 
 /// Papier vu par l'imprimante, dans les deux orientations.
@@ -123,6 +124,14 @@ struct Placement: Equatable {
 /// Une face de feuille.
 struct SheetSide: Equatable {
     var placements: [Placement]
+
+    /// « page 3 », « pages 1 à 4 », ou « pages 1, 5, 2 » quand elles ne se suivent pas.
+    var pageNames: String? {
+        let n = placements.map { $0.pageIndex + 1 }
+        guard let first = n.first, let last = n.last else { return nil }
+        if n.count == 1 { return "page \(first)" }
+        return "pages " + (n == Array(first..<(first + n.count)) ? "\(first) à \(last)" : n.map(String.init).joined(separator: ", "))
+    }
 }
 
 struct SheetLayout: Equatable {
@@ -209,7 +218,12 @@ enum LayoutEngine {
     /// Pages choisies (index à partir de 0), ou nil si la saisie est invalide.
     static func selectedPages(settings s: PrintSettings, pageCount: Int) -> [Int]? {
         guard let range = parseRange(s.rangeText, pageCount: pageCount) else { return nil }
-        let pages = range.filter { !s.excluded.contains($0) }
+        var pages = range.filter { !s.excluded.contains($0) }
+        if !s.order.isEmpty {
+            // Une page garde son numéro d'origine, seule sa place change.
+            let rank = Dictionary(s.order.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
+            pages.sort { rank[$0, default: $0] < rank[$1, default: $1] }
+        }
         switch s.subset {
         case .all: return pages
         case .odd: return pages.filter { $0 % 2 == 0 }
@@ -304,9 +318,10 @@ enum LayoutEngine {
                                _ s: PrintSettings) -> [(pages: [Int], startsFile: Bool)] {
         var result: [(pages: [Int], startsFile: Bool)] = []
         var lastFile: Int?
+        let separate = s.separateFiles && !mixesFiles(pages.map { shape.fileOf[sources[$0].pdfIndex] })
         for page in pages {
             let file = shape.fileOf[sources[page].pdfIndex]
-            let newFile = s.separateFiles && lastFile != nil && file != lastFile
+            let newFile = separate && lastFile != nil && file != lastFile
             if result.isEmpty || newFile || result[result.count - 1].pages.count == s.pagesPerSheet {
                 result.append(([page], newFile))
             } else {
@@ -315,6 +330,13 @@ enum LayoutEngine {
             lastFile = file
         }
         return result
+    }
+
+    /// Des pages d'un fichier sont-elles glissées parmi celles d'un autre ? Il n'y a alors plus de début de fichier à respecter.
+    static func mixesFiles(_ files: [Int]) -> Bool {
+        var runs = 0, last: Int?
+        for file in files where file != last { runs += 1; last = file }
+        return runs > Set(files).count
     }
 
     private static func contentRect(_ landscape: Bool, _ paper: PaperSpec, _ s: PrintSettings) -> CGRect {

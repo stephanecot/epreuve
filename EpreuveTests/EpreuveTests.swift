@@ -69,7 +69,7 @@ final class EpreuveTests: XCTestCase {
             ("reelle", { $0.scaleMode = .actual }), ("150", { $0.scaleMode = .custom; $0.customPercent = 150 }),
             ("marges", { $0.marginMM = 25 }), ("2par", { $0.pagesPerSheet = 2; $0.drawBorders = true }),
             ("4par", { $0.pagesPerSheet = 4 }), ("gris", { $0.grayscale = true }), ("livre", { $0.duplex = .book }),
-            ("separees", { $0.splitSpreads = true }), ("affiche", { $0.poster = .sheets }), ("affiche-reelle", { $0.poster = .actual; $0.marginMM = 60; $0.grayscale = true }),
+            ("separees", { $0.splitSpreads = true }), ("ordre", { $0.order = [3, 1, 4, 0, 2]; $0.duplex = .book }), ("affiche", { $0.poster = .sheets }), ("affiche-reelle", { $0.poster = .actual; $0.marginMM = 60; $0.grayscale = true }),
             ("separees2", { $0.splitSpreads = true; $0.pagesPerSheet = 2 }),
         ]
         for (name, change) in cases {
@@ -604,6 +604,107 @@ final class EpreuveTests: XCTestCase {
         XCTAssertEqual(model.shownPage?.page, 4, "la case ne doit pas changer de page")
         click(92, 76)
         try await wait("page 1 recochée") { model.settings.excluded.isEmpty }
+    }
+
+    /// Vrai glisser à la souris : la page 1 déposée sous la page 2, puis défilement automatique au bord.
+    func testDragPages() async throws {
+        let source = FileManager.default.temporaryDirectory.appendingPathComponent("epreuve-glisser.pdf")
+        try Self.samplePDF().write(to: source)
+        let model = AppModel()
+        model.open([source, source, source], adding: false)
+        XCTAssertEqual(model.pageCount, 15)
+        let view = NSHostingView(rootView: ContentView().environmentObject(model))
+        let window = NSWindow(contentRect: CGRect(x: -5000, y: -5000, width: 1180, height: 700),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = view
+        window.orderBack(nil)
+        defer { window.close() }
+        func send(_ type: NSEvent.EventType, _ x: CGFloat, _ y: CGFloat) {
+            window.sendEvent(NSEvent.mouseEvent(with: type, location: CGPoint(x: x, y: view.bounds.height - y), modifierFlags: [],
+                                                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                                                context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!)
+        }
+        func drag(_ from: CGFloat, _ to: CGFloat, shot: String? = nil, until done: () -> Bool = { true }) async throws {
+            send(.leftMouseDown, 50, from)
+            for step in 1...10 {
+                send(.leftMouseDragged, 50, from + (to - from) * CGFloat(step) / 10)
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            try await Task.sleep(for: .milliseconds(150))
+            for _ in 0..<200 where !done() { try await Task.sleep(for: .milliseconds(50)) }
+            if let shot, let rep = capture(view) {
+                try rep.representation(using: .png, properties: [:])?
+                    .write(to: FileManager.default.temporaryDirectory.appendingPathComponent(shot))
+            }
+            send(.leftMouseUp, 50, to)
+            try await Task.sleep(for: .milliseconds(200))
+        }
+        _ = await settled(view)
+        try await drag(130, 290, shot: "epreuve-ui-glisser.png")
+        print("GLISSER", model.settings.order)
+        XCTAssertEqual(Array(model.pageOrder.prefix(4)), [1, 0, 2, 3])
+        XCTAssertNil(model.shownPage, "glisser ne doit pas compter comme un clic")
+        XCTAssertEqual(model.layout?.sides.prefix(3).map(\.pageNames), ["page 2", "page 1", "page 3"])
+
+        // Maintenue en bas de la colonne, la page descend jusqu'à la fin du document.
+        model.settings.order = []
+        _ = await settled(view)
+        func scrollViews(_ v: NSView) -> [NSScrollView] { (v as? NSScrollView).map { [$0] } ?? v.subviews.flatMap(scrollViews) }
+        let strip = try XCTUnwrap(scrollViews(view).min { $0.frame.width < $1.frame.width })
+        try await drag(130, 650) { strip.documentVisibleRect.maxY >= strip.documentView!.frame.height - 1 }
+        print("GLISSER", model.settings.order)
+        XCTAssertEqual(model.pageOrder.last, 0)
+        XCTAssertEqual(model.pageOrder.count, 15)
+
+        // Lâchée hors de la colonne : rien ne change.
+        let before = model.pageOrder
+        _ = await settled(view)
+        send(.leftMouseDown, 50, 300); send(.leftMouseDragged, 200, 400); send(.leftMouseDragged, 500, 400)
+        try await Task.sleep(for: .milliseconds(100))
+        send(.leftMouseUp, 500, 400)
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(model.pageOrder, before)
+    }
+
+    func testPageOrder() throws {
+        let l = layout([a4, a4, a4, a4, a4]) { $0.order = [4, 0, 1, 2, 3]; $0.excluded = [1]; $0.duplex = .book }
+        XCTAssertEqual(l.sides.map(\.pageNames), ["page 5", "page 1", "page 3", "page 4"])
+        XCTAssertEqual(layout([a4, a4, a4, a4]) { $0.order = [3, 0, 1, 2]; $0.pagesPerSheet = 4 }.sides.map(\.pageNames), ["pages 4, 1, 2, 3"])
+        XCTAssertEqual(layout([a4, a4, a4, a4]) { $0.pagesPerSheet = 4 }.sides.map(\.pageNames), ["pages 1 à 4"])
+        XCTAssertEqual(layout([a4, a4, a4, a4]) { $0.order = [3, 2, 1, 0]; $0.rangeText = "1-3" }.sides.map(\.pageNames), ["page 3", "page 2", "page 1"])
+
+        let dir = FileManager.default.temporaryDirectory
+        let a = dir.appendingPathComponent("epreuve-ordre-a.pdf"), b = dir.appendingPathComponent("epreuve-ordre-b.pdf")
+        try Self.samplePDF().write(to: a); try Self.samplePDF().write(to: b)
+        let model = AppModel()
+        model.open(a)
+        model.movePage(4, to: 0)
+        XCTAssertEqual(model.settings.order, [4, 0, 1, 2, 3])
+        model.toggleExcluded(4)
+        model.open([b], adding: true)            // l'ordre choisi reste, le nouveau fichier suit
+        XCTAssertEqual(model.pageOrder, [4, 0, 1, 2, 3, 5, 6, 7, 8, 9])
+        XCTAssertFalse(model.mixesFiles)
+        model.moveFile(model.files[1].id, by: -1) // b puis a, a gardant son ordre
+        XCTAssertEqual(model.files.map(\.name), ["epreuve-ordre-b.pdf", "epreuve-ordre-a.pdf"])
+        XCTAssertEqual(model.pageOrder, [0, 1, 2, 3, 4, 9, 5, 6, 7, 8])
+        XCTAssertEqual(model.settings.excluded, [9])
+        model.settings.duplex = .book
+        XCTAssertEqual(model.layout?.sides.map(\.pageNames), ["page 1", "page 2", "page 3", "page 4", "page 5", nil,
+                                                              "page 6", "page 7", "page 8", "page 9"])
+        model.movePage(5, to: 2)                  // une page de a parmi celles de b
+        XCTAssertTrue(model.mixesFiles)
+        XCTAssertFalse(model.layout!.sides.contains { $0.placements.isEmpty })
+        model.movePage(5, to: 7)
+        XCTAssertEqual(model.pageOrder, [0, 1, 2, 3, 4, 9, 5, 6, 7, 8])
+        model.removeFile(model.files[0].id)
+        XCTAssertEqual(model.pageOrder, [4, 0, 1, 2, 3])
+        XCTAssertEqual(model.settings.excluded, [4])
+        model.movePage(4, to: 5)
+        XCTAssertTrue(model.settings.order.isEmpty, "revenu à l'ordre du document")
+        model.movePage(0, to: 3)
+        model.open(b)
+        XCTAssertTrue(model.settings.order.isEmpty, "un nouveau document repart dans son ordre")
     }
 
     /// Essai facultatif avec un vrai document : TEST_RUNNER_EPREUVE_PDF=/chemin/fichier.pdf

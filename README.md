@@ -11,6 +11,7 @@ Application macOS pour voir exactement ce qui sortira de l'imprimante avant d'im
 - **Aperçu fidèle** : feuilles, marges de l'imprimante, orientation, échelle, noir et blanc.
 - **Recto verso**, relié comme un livre ou un calepin. Si l'imprimante ne retourne pas le papier, un guide illustré montre comment remettre la pile, avec un essai avant de tout imprimer.
 - **Choix des pages** : une case à cocher par page, ou une plage comme `1-4, 7`.
+- **Ordre des pages** : glisse une miniature pour changer sa place.
 - **Doubles pages** : les planches d'un livret peuvent être séparées en pages.
 - **Plusieurs pages par feuille**, de 2 à 9.
 - **Affiche** : une grande page répartie sur plusieurs feuilles à assembler, à sa taille réelle ou agrandie.

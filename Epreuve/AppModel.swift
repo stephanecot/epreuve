@@ -12,7 +12,10 @@ final class AppModel: ObservableObject {
             settings.rangeText = ""
             settings.excluded = []
         }
-        if settings.splitSpreads != oldValue.splitSpreads { shownPage = nil }
+        if settings.splitSpreads != oldValue.splitSpreads {
+            shownPage = nil
+            settings.order = []
+        }
         relayout()
     } }
     @Published private(set) var printers: [PrinterChoice] = []
@@ -101,6 +104,29 @@ final class AppModel: ObservableObject {
 
     func show(_ page: Int) { shownPage = ShownPage(page: page, request: (shownPage?.request ?? 0) + 1) }
 
+    // MARK: - Ordre des pages
+
+    /// Pages dans l'ordre d'impression, ignorées comprises. Chacune garde son numéro d'origine.
+    var pageOrder: [Int] { settings.order.isEmpty ? Array(0..<pageCount) : settings.order }
+
+    /// Place `page` avant celle qui occupe actuellement le rang `index` (ou à la fin).
+    func movePage(_ page: Int, to index: Int) {
+        var order = pageOrder
+        guard let from = order.firstIndex(of: page), (0...order.count).contains(index) else { return }
+        order.remove(at: from)
+        order.insert(page, at: index > from ? index - 1 : index)
+        settings.order = order == Array(0..<pageCount) ? [] : order
+    }
+
+    private var fileOfEachPage: [Int] { let pages = sourcePages; return pageOrder.map { shape.fileOf[pages[$0].pdfIndex] } }
+    var mixesFiles: Bool { LayoutEngine.mixesFiles(fileOfEachPage) }
+
+    /// Fichiers tels qu'ils se présentent dans la colonne des pages.
+    var filesAsShown: [SourceFile] {
+        var seen = Set<Int>()
+        return fileOfEachPage.filter { seen.insert($0).inserted }.map { files[$0] }
+    }
+
     func toggleExcluded(_ page: Int) { settings.excluded.formSymmetricDifference([page]) }
 
     /// Ignore toutes les pages portées par ces faces.
@@ -144,10 +170,10 @@ final class AppModel: ObservableObject {
     func removeFile(_ id: SourceFile.ID) { use(files.filter { $0.id != id }, reset: false) }
 
     func moveFile(_ id: SourceFile.ID, by offset: Int) {
-        guard let i = files.firstIndex(where: { $0.id == id }), files.indices.contains(i + offset) else { return }
-        var list = files
+        var list = filesAsShown
+        guard let i = list.firstIndex(where: { $0.id == id }), list.indices.contains(i + offset) else { return }
         list.swapAt(i, i + offset)
-        use(list, reset: false)
+        use(list, reset: false, regroup: true)
     }
 
     /// Page désignée par son fichier : reste valable quand l'ordre des fichiers change.
@@ -161,7 +187,8 @@ final class AppModel: ObservableObject {
         }
     }
 
-    private func use(_ list: [SourceFile], reset: Bool) {
+    /// `regroup` : chaque fichier reprend toutes ses pages, dans l'ordre choisi.
+    private func use(_ list: [SourceFile], reset: Bool, regroup: Bool = false) {
         guard !list.isEmpty else { close(); return }
         let single = list.count == 1 ? list[0] : nil
         guard let data = single?.data ?? SourceFile.merge(list),
@@ -172,6 +199,7 @@ final class AppModel: ObservableObject {
         }
         let keys = pageKeys()
         let ignored = Set(settings.excluded.filter(keys.indices.contains).map { keys[$0] })
+        let oldOrder = settings.order.filter(keys.indices.contains).map { keys[$0] }
         let sameStart = list.starts(with: files) { $0.id == $1.id }
         let hadSpreads = hasSpreads
 
@@ -187,7 +215,20 @@ final class AppModel: ObservableObject {
         }
         if reset || !sameStart { s.rangeText = "" }
         settings = s
-        s.excluded = reset ? [] : Set(pageKeys().enumerated().filter { ignored.contains($0.element) }.map(\.offset))
+        let newKeys = pageKeys()
+        s.excluded = reset ? [] : Set(newKeys.enumerated().filter { ignored.contains($0.element) }.map(\.offset))
+        if reset || oldOrder.isEmpty {
+            s.order = []
+        } else {
+            let place = Dictionary(uniqueKeysWithValues: newKeys.enumerated().map { ($1, $0) })
+            var order = oldOrder.compactMap { place[$0] }
+            let kept = Set(order)
+            order += newKeys.indices.filter { !kept.contains($0) }   // fichiers ajoutés : à la fin
+            if regroup {
+                order = list.flatMap { file in order.filter { newKeys[$0].file == file.id } }
+            }
+            s.order = order == Array(newKeys.indices) ? [] : order
+        }
         settings = s
         loading = false
 
@@ -208,6 +249,7 @@ final class AppModel: ObservableObject {
         title = ""
         settings.rangeText = ""
         settings.excluded = []
+        settings.order = []
         relayout()
     }
 

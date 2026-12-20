@@ -30,7 +30,7 @@ struct SettingsPane: View {
                     }
                     }
                     if model.settings.poster != .off || model.settings.pagesPerSheet > 1 || model.settings.scaleMode == .fit { marginSection }
-                    if model.files.count > 1 && model.settings.poster == .off {
+                    if model.files.count > 1 && model.settings.poster == .off && !model.mixesFiles {
                         Toggle("Commencer chaque fichier sur une nouvelle feuille", isOn: $model.settings.separateFiles)
                     }
                     pagesSection
