@@ -26,8 +26,8 @@ Available in English and French. *Épreuve* is the French word for a printer's p
 
 Requires macOS 15 or later, on an Apple silicon or Intel Mac.
 
-1. Download `Epreuve.zip` from the [latest release](https://github.com/stephanecot/epreuve/releases/latest).
-2. Unzip it and drag `Epreuve.app` to Applications.
+1. Download `Epreuve.dmg` from the [latest release](https://github.com/stephanecot/epreuve/releases/latest).
+2. Open it and drag Épreuve to Applications.
 3. The app is not notarized by Apple, so macOS blocks it the first time you open it. Go to System Settings > Privacy & Security and click **Open Anyway**.
 
 The release can be older than the code in this repository. To get the latest changes, build the app yourself as described below.
@@ -35,8 +35,6 @@ The release can be older than the code in this repository. To get the latest cha
 ## Language
 
 The app follows your Mac's language: French if your Mac is in French, English otherwise. To choose a different language for Épreuve only, go to System Settings > General > Language & Region > Applications.
-
-Version 1.0 is in French only. English is in the current code and will be in the next release.
 
 ## Compatibility
 
