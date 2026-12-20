@@ -1,44 +1,44 @@
 # Épreuve
 
-Application macOS pour voir exactement ce qui sortira de l'imprimante avant d'imprimer un PDF ou une image.
+A native macOS app that shows exactly what your printer will output, before you print a PDF or an image.
 
-*A native macOS app that shows exactly what your printer will output. The interface is in French.*
+The interface is in French. *Épreuve* is the French word for a printer's proof.
 
-![Aperçu recto verso d'un document](docs/apercu.png)
+![Two-sided preview of a document](docs/apercu.png)
 
-## Ce qu'elle fait
+## Features
 
-- **Aperçu fidèle** : feuilles, marges de l'imprimante, orientation, échelle, noir et blanc.
-- **Recto verso**, relié comme un livre ou un calepin. Si l'imprimante ne retourne pas le papier, un guide illustré montre comment remettre la pile, avec un essai avant de tout imprimer.
-- **Choix des pages** : une case à cocher par page, ou une plage comme `1-4, 7`.
-- **Ordre des pages** : glisse une miniature pour changer sa place.
-- **Doubles pages** : les planches d'un livret peuvent être séparées en pages.
-- **Plusieurs pages par feuille**, de 2 à 9.
-- **Affiche** : une grande page répartie sur plusieurs feuilles à assembler, à sa taille réelle ou agrandie.
-- **Plusieurs fichiers** PDF et images (JPEG, PNG, HEIC, TIFF) réunis en une impression.
-- **Simulation sans papier** : le résultat est enregistré dans un PDF.
+- **Accurate preview**: sheets, printer margins, orientation, scale, black and white.
+- **Two-sided printing**, bound like a book or a notepad. If the printer can't flip the paper itself, an illustrated guide shows how to reload the stack, with a test before printing the rest.
+- **Page selection**: a checkbox on each page, or a range such as `1-4, 7`.
+- **Page order**: drag a thumbnail to move a page.
+- **Spreads**: split the double pages of a booklet into single pages.
+- **Several pages per sheet**, from 2 to 9.
+- **Posters**: spread a large page over several sheets to assemble, at actual size or enlarged.
+- **Several files**: combine PDFs and images (JPEG, PNG, HEIC, TIFF) into one print job.
+- **Paper-free simulation**: save the result as a PDF instead of printing it.
 
-| Recto verso manuel | Affiche sur plusieurs feuilles |
+| Manual two-sided printing | Poster over several sheets |
 | --- | --- |
-| ![Guide pour retourner la pile](docs/recto-verso.png) | ![Découpage d'une affiche](docs/affiche.png) |
+| ![Guide to reloading the stack](docs/recto-verso.png) | ![How a poster is split into sheets](docs/affiche.png) |
 
-## Installer
+## Install
 
-Il faut macOS 15 ou plus récent, sur un Mac Apple Silicon ou Intel.
+Requires macOS 15 or later, on an Apple silicon or Intel Mac.
 
-1. Télécharge `Epreuve.zip` depuis la [dernière version](https://github.com/stephanecot/epreuve/releases/latest).
-2. Décompresse-le et glisse `Epreuve.app` dans Applications.
-3. L'application n'est pas notariée par Apple, donc macOS bloque la première ouverture. Va dans Réglages Système > Confidentialité et sécurité, puis clique sur « Ouvrir quand même ».
+1. Download `Epreuve.zip` from the [latest release](https://github.com/stephanecot/epreuve/releases/latest).
+2. Unzip it and drag `Epreuve.app` to Applications.
+3. The app is not notarized by Apple, so macOS blocks it the first time you open it. Go to System Settings > Privacy & Security and click **Open Anyway**.
 
-Tu peux aussi la compiler toi-même, comme ci-dessous.
+The release can be older than the code in this repository. To get the latest changes, build the app yourself as described below.
 
-## Compatibilité
+## Compatibility
 
-Épreuve utilise les imprimantes installées dans macOS. Elle lit les papiers, la couleur, la qualité et le recto verso dans leur pilote. L'impression réelle n'a été essayée que sur une HP Smart Tank 5100 ; les autres pilotes ont été testés sans papier. Commence par une page sur une nouvelle imprimante.
+Épreuve works with the printers installed in macOS. It reads paper sizes, color, quality and two-sided support from each printer's driver. It has only printed on paper with an HP Smart Tank 5100; other drivers were tested without paper. Start with a single page on a new printer.
 
-## Compiler
+## Build
 
-Il faut Xcode 16 ou plus récent.
+Requires Xcode 16 or later.
 
 ```bash
 git clone https://github.com/stephanecot/epreuve.git
@@ -47,28 +47,30 @@ xcodebuild -project Epreuve.xcodeproj -scheme Epreuve -configuration Release -de
 open build/Build/Products/Release/Epreuve.app
 ```
 
-## Tester
+## Test
 
-Les tests n'impriment jamais : ils passent par un PDF.
+The tests never print: they write to a PDF instead.
 
 ```bash
 xcodebuild -project Epreuve.xcodeproj -scheme Epreuve -destination 'platform=macOS' -derivedDataPath build test
 ```
 
-`testPrintedOutputMatchesPreview` compare l'aperçu et la sortie d'impression. Pour essayer un vrai document, ajoute `TEST_RUNNER_EPREUVE_PDF=/chemin/fichier.pdf` devant la commande.
+`testPrintedOutputMatchesPreview` compares the preview with the print output. To try a real document, put `TEST_RUNNER_EPREUVE_PDF=/path/to/file.pdf` before the command.
 
-## Le code
+## Code
 
-L'aperçu et l'impression utilisent la même fonction de dessin, `SheetRenderer.draw`.
+The preview and the print job share one drawing function, `SheetRenderer.draw`.
 
-- `Layout.swift` : mise en page (échelle, marges, pages par feuille, recto verso, affiche)
-- `SheetRenderer.swift` : dessin des feuilles
-- `SourceFile.swift` : ouverture des PDF et des images, réunion de plusieurs fichiers
-- `PrinterService.swift` : imprimantes, papiers, zones imprimables
-- `PrinterDriver.swift` : capacités lues dans le pilote, trajet du papier
-- `PrintJob.swift` : envoi au système d'impression ou vers un PDF
-- `FlipGuide.swift` et `Calibration.swift` : recto verso manuel
+- `Layout.swift`: page layout (scale, margins, pages per sheet, two-sided, posters)
+- `SheetRenderer.swift`: sheet drawing
+- `SourceFile.swift`: opens PDFs and images, merges several files
+- `PrinterService.swift`: printers, paper sizes, printable areas
+- `PrinterDriver.swift`: capabilities read from the driver, paper path
+- `PrintJob.swift`: output to the print system or to a PDF
+- `FlipGuide.swift` and `Calibration.swift`: manual two-sided printing
 
-## Licence
+Code comments are in French.
+
+## License
 
 [MIT](LICENSE)
