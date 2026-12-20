@@ -103,7 +103,7 @@ enum PrinterService {
                   seen.insert(key).inserted else { return nil }
             PMPaperCreateLocalizedName(paper, printer, &name)
             var label = (name?.takeRetainedValue() as String?) ?? key
-            if margins(paper) == .zero, !label.localizedCaseInsensitiveContains("sans") { label += " (sans bordure)" }
+            if margins(paper) == .zero, !label.localizedCaseInsensitiveContains("sans"), !label.localizedCaseInsensitiveContains("borderless") { label += L(" (sans bordure)", " (borderless)") }
             return PaperChoice(id: key, name: label, paper: paper)
         }
     }

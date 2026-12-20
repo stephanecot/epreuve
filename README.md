@@ -2,9 +2,9 @@
 
 A native macOS app that shows exactly what your printer will output, before you print a PDF or an image.
 
-The interface is in French. *Épreuve* is the French word for a printer's proof.
+Available in English and French. *Épreuve* is the French word for a printer's proof.
 
-![Two-sided preview of a document](docs/apercu.png)
+![Two-sided preview of a document](docs/preview.png)
 
 ## Features
 
@@ -20,7 +20,7 @@ The interface is in French. *Épreuve* is the French word for a printer's proof.
 
 | Manual two-sided printing | Poster over several sheets |
 | --- | --- |
-| ![Guide to reloading the stack](docs/recto-verso.png) | ![How a poster is split into sheets](docs/affiche.png) |
+| ![Guide to reloading the stack](docs/two-sided.png) | ![How a poster is split into sheets](docs/poster.png) |
 
 ## Install
 
@@ -31,6 +31,12 @@ Requires macOS 15 or later, on an Apple silicon or Intel Mac.
 3. The app is not notarized by Apple, so macOS blocks it the first time you open it. Go to System Settings > Privacy & Security and click **Open Anyway**.
 
 The release can be older than the code in this repository. To get the latest changes, build the app yourself as described below.
+
+## Language
+
+The app follows your Mac's language: French if your Mac is in French, English otherwise. To choose a different language for Épreuve only, go to System Settings > General > Language & Region > Applications.
+
+Version 1.0 is in French only. English is in the current code and will be in the next release.
 
 ## Compatibility
 
@@ -62,6 +68,7 @@ xcodebuild -project Epreuve.xcodeproj -scheme Epreuve -destination 'platform=mac
 The preview and the print job share one drawing function, `SheetRenderer.draw`.
 
 - `Layout.swift`: page layout (scale, margins, pages per sheet, two-sided, posters)
+- `Language.swift`: interface language; each text is written as `L("français", "English")`
 - `SheetRenderer.swift`: sheet drawing
 - `SourceFile.swift`: opens PDFs and images, merges several files
 - `PrinterService.swift`: printers, paper sizes, printable areas

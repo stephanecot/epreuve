@@ -71,15 +71,17 @@ struct PrinterDriver: Equatable {
             ?? usable.first { $0 == "Resolution" }
         if let pick {
             let choices = options[pick]!.choices.map {
-                DriverOption.Choice(id: $0.id, label: Self.known[$0.id] ?? french[pick + " " + $0.id] ?? $0.label)
+                DriverOption.Choice(id: $0.id, label: Self.known[$0.id] ?? (Language.current == .french ? french[pick + " " + $0.id] : nil) ?? $0.label)
             }
-            quality = DriverOption(keyword: pick, title: pick == "Resolution" ? "Résolution" : "Qualité", choices: choices,
+            quality = DriverOption(keyword: pick, title: pick == "Resolution" ? L("Résolution", "Resolution") : L("Qualité", "Quality"), choices: choices,
                                    defaultChoice: choices.first { $0.id == defaults[pick] }?.id ?? choices[0].id)
         }
     }
 
-    private static let known = ["Draft": "Brouillon", "FastDraft": "Brouillon rapide", "Normal": "Normale",
-                                "High": "Haute", "Best": "Meilleure", "Photo": "Photo", "Auto": "Automatique"]
+    private static var known: [String: String] {
+        ["Draft": L("Brouillon", "Draft"), "FastDraft": L("Brouillon rapide", "Fast draft"), "Normal": L("Normale", "Normal"),
+         "High": L("Haute", "High"), "Best": L("Meilleure", "Best"), "Photo": "Photo", "Auto": L("Automatique", "Automatic")]
+    }
 }
 
 /// Trajet du papier, mesuré avec une page de réglage : il dépend de l'imprimante et aucun pilote ne l'indique.

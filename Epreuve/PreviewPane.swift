@@ -54,11 +54,11 @@ struct PreviewPane: View {
     }
 
     private func caption(_ sheet: Int, _ face: Int) -> String {
-        let base = "Feuille \(sheet + 1) sur \(layout.sheetCount)"
-        let named = perRow == 1 ? base : base + (face == 0 ? " · recto" : " · verso")
+        let base = L("Feuille \(sheet + 1) sur \(layout.sheetCount)", "Sheet \(sheet + 1) of \(layout.sheetCount)")
+        let named = perRow == 1 ? base : base + (face == 0 ? L(" · recto", " · front") : L(" · verso", " · back"))
         let i = sheet * perRow + face
         guard i < layout.sides.count, let pages = layout.sides[i].pageNames else { return named }
-        if let tile = layout.sides[i].placements.first?.tile { return named + " · \(pages), morceau \(tile.name)" }
+        if let tile = layout.sides[i].placements.first?.tile { return named + L(" · \(pages), morceau \(tile.name)", " · \(pages), piece \(tile.name)") }
         return named + " · " + pages
     }
 
@@ -72,20 +72,20 @@ struct PreviewPane: View {
     /// En recto verso, retire les deux faces d'un coup.
     @ViewBuilder private func ignoreControl(_ i: Int) -> some View {
         if perRow == 2 && i % 2 == 0 {
-            Button("Ignorer la feuille", systemImage: "eye.slash") {
+            Button(L("Ignorer la feuille", "Skip sheet"), systemImage: "eye.slash") {
                 model.exclude(layout.sides[i..<min(i + 2, layout.sides.count)])
             }
-            .buttonStyle(.borderless).help("Ne pas imprimer cette feuille, recto et verso")
+            .buttonStyle(.borderless).help(L("Ne pas imprimer cette feuille, recto et verso", "Don't print this sheet, front or back"))
         }
     }
 
     private var zoomBar: some View {
         HStack(spacing: 8) {
             Button { zoom = max(0.5, zoom / 1.25) } label: { Image(systemName: "minus.magnifyingglass") }
-                .keyboardShortcut("-").help("Réduire")
-            Button("Ajuster") { zoom = 1 }.keyboardShortcut("0").help("Voir la feuille entière")
+                .keyboardShortcut("-").help(L("Réduire", "Zoom out"))
+            Button(L("Ajuster", "Fit")) { zoom = 1 }.keyboardShortcut("0").help(L("Voir la feuille entière", "Show the whole sheet"))
             Button { zoom = min(4, zoom * 1.25) } label: { Image(systemName: "plus.magnifyingglass") }
-                .keyboardShortcut("+").help("Agrandir")
+                .keyboardShortcut("+").help(L("Agrandir", "Zoom in"))
         }
         .buttonStyle(.borderless)
         .padding(.horizontal, 12).padding(.vertical, 7)
@@ -115,7 +115,7 @@ struct SideView<Ignore: View>: View {
             ZStack {
                 Color.white
                 if side == nil {
-                    Text("Verso vide").foregroundStyle(Color.gray)
+                    Text(L("Verso vide", "Empty back side")).foregroundStyle(Color.gray)
                 } else if let rendered {
                     Image(decorative: rendered.image, scale: 1).resizable().interpolation(.high)
                 } else {
@@ -142,8 +142,8 @@ struct SideView<Ignore: View>: View {
                 Text(caption).foregroundStyle(.secondary)
                 if side != nil { ignore() }
                 if side != nil, rendered?.losesContent == true {
-                    Label("Contenu coupé", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-                        .help("Une partie de la page dépasse la zone que l'imprimante peut couvrir. Choisis « Ajuster » pour tout imprimer.")
+                    Label(L("Contenu coupé", "Content cut off"), systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                        .help(L("Une partie de la page dépasse la zone que l'imprimante peut couvrir. Choisis « Ajuster » pour tout imprimer.", "Part of the page is outside the area the printer can reach. Choose “Fit” to print everything."))
                 }
             }
             .font(.callout).lineLimit(1).frame(height: 18)

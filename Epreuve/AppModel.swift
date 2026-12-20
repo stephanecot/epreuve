@@ -140,7 +140,7 @@ final class AppModel: ObservableObject {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.pdf, .image]
         panel.allowsMultipleSelection = true
-        panel.prompt = adding ? "Ajouter" : "Ouvrir"
+        panel.prompt = adding ? L("Ajouter", "Add") : L("Ouvrir", "Open")
         if panel.runModal() == .OK { open(panel.urls, adding: adding) }
     }
 
@@ -194,7 +194,7 @@ final class AppModel: ObservableObject {
         guard let data = single?.data ?? SourceFile.merge(list),
               let doc = single?.document ?? PDFDocument(data: data),
               let main = PreviewRenderer(data: data, password: single?.password) else {
-            errorMessage = "Ces fichiers n'ont pas pu être réunis."
+            errorMessage = L("Ces fichiers n'ont pas pu être réunis.", "These files could not be combined.")
             return
         }
         let keys = pageKeys()
@@ -233,7 +233,7 @@ final class AppModel: ObservableObject {
         loading = false
 
         info = DocumentInfo(files: list)
-        title = list[0].name + (list.count > 1 ? " et \(list.count - 1) autre\(list.count > 2 ? "s" : "")" : "")
+        title = list[0].name + (list.count > 1 ? L(" et \(list.count - 1) autre\(list.count > 2 ? "s" : "")", " and \(list.count - 1) more") : "")
         document = doc
         renderer = main
         thumbnailRenderer = PreviewRenderer(data: data, password: single?.password)
@@ -255,12 +255,12 @@ final class AppModel: ObservableObject {
 
     private func askPassword(_ name: String) -> String? {
         let alert = NSAlert()
-        alert.messageText = "« \(name) » est protégé"
-        alert.informativeText = "Saisis son mot de passe pour l'ouvrir."
+        alert.messageText = L("« \(name) » est protégé", "“\(name)” is password protected")
+        alert.informativeText = L("Saisis son mot de passe pour l'ouvrir.", "Enter its password to open it.")
         let field = NSSecureTextField(frame: CGRect(x: 0, y: 0, width: 240, height: 24))
         alert.accessoryView = field
-        alert.addButton(withTitle: "Ouvrir")
-        alert.addButton(withTitle: "Annuler")
+        alert.addButton(withTitle: L("Ouvrir", "Open"))
+        alert.addButton(withTitle: L("Annuler", "Cancel"))
         alert.window.initialFirstResponder = field
         return alert.runModal() == .alertFirstButtonReturn ? field.stringValue : nil
     }
@@ -316,8 +316,8 @@ final class AppModel: ObservableObject {
         s.orientation = .portrait
         let sheet = LayoutEngine.makeLayout(pageSizes: [spec.portraitSize], paper: spec, settings: s)
         let ok = PrintJob.operation(layout: sheet, document: page, printer: printer, paper: paper, copies: 1,
-                                    title: "Page de réglage").run()
-        if ok { calibration?.printed = true } else { errorMessage = "La page de réglage n'a pas pu être imprimée." }
+                                    title: L("Page de réglage", "Setup page")).run()
+        if ok { calibration?.printed = true } else { errorMessage = L("La page de réglage n'a pas pu être imprimée.", "The setup page could not be printed.") }
     }
 
     func finishCalibration(saving: Bool) {
@@ -377,7 +377,7 @@ final class AppModel: ObservableObject {
         let ok = PrintJob.operation(layout: layout, document: document, printer: printer, paper: paper,
                                     copies: sides == nil ? settings.copies : 1, quality: settings.quality,
                                     sides: sides, title: title).run()
-        if !ok { errorMessage = "L'impression a été annulée ou n'a pas pu démarrer." }
+        if !ok { errorMessage = L("L'impression a été annulée ou n'a pas pu démarrer.", "Printing was canceled or could not start.") }
         return ok
     }
 
@@ -393,7 +393,7 @@ final class AppModel: ObservableObject {
         guard let layout, let document else { return false }
         let ok = PrintJob.operation(layout: layout, document: document, printer: printer, paper: paper, copies: 1,
                                     sides: sides, title: title, saveTo: url).run()
-        if !ok { errorMessage = "Le PDF n'a pas pu être enregistré." }
+        if !ok { errorMessage = L("Le PDF n'a pas pu être enregistré.", "The PDF could not be saved.") }
         return ok
     }
 
@@ -401,7 +401,7 @@ final class AppModel: ObservableObject {
         guard canPrint else { return }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.pdf]
-        panel.nameFieldStringValue = (title as NSString).deletingPathExtension + " - mis en page.pdf"
+        panel.nameFieldStringValue = (title as NSString).deletingPathExtension + L(" - mis en page.pdf", " - laid out.pdf")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         save(to: url)
     }

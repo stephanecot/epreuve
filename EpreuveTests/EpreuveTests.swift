@@ -6,6 +6,71 @@ import XCTest
 
 @MainActor
 final class EpreuveTests: XCTestCase {
+    /// Les textes attendus sont en français, quelle que soit la langue du Mac.
+    override func setUp() { super.setUp(); Language.override = .french }
+    override func tearDown() { Language.override = nil; super.tearDown() }
+
+    func testLanguages() async throws {
+        Language.override = nil
+        print("LANGUE", UserDefaults.standard.stringArray(forKey: "AppleLanguages") ?? [], Language.current)
+        XCTAssertEqual(Language.current == .french, UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first?.hasPrefix("fr") == true)
+        XCTAssertEqual(Set(Bundle.main.localizations).intersection(["fr", "en"]), ["fr", "en"])
+        let offered = ["en", "fr"]
+        for (mac, expected) in [("fr-FR", "fr"), ("fr-CA", "fr"), ("en-GB", "en"), ("de-DE", "en")] {
+            XCTAssertEqual(Bundle.preferredLocalizations(from: offered, forPreferences: [mac]).first, expected)
+        }
+        Language.override = .english
+        XCTAssertEqual(DocumentInfo.sizeName(CGSize(width: 842, height: 595)), "A4 landscape (29.7 × 21 cm)")
+        XCTAssertEqual(DocumentInfo.sizeName(CGSize(width: 612, height: 792)), "US Letter portrait (21.6 × 27.9 cm)")
+        XCTAssertEqual(layout([a4, a4, a4, a4]) { $0.pagesPerSheet = 4 }.sides.map(\.pageNames), ["pages 1 to 4"])
+        let driver = PrinterDriver(ppd: """
+            *OpenUI *cupsPrintQuality/Quality: PickOne
+            *DefaultcupsPrintQuality: Normal
+            *cupsPrintQuality Draft/Draft: ""
+            *fr.cupsPrintQuality Draft/Brouillon: ""
+            *cupsPrintQuality Normal/Normal: ""
+            *CloseUI: *cupsPrintQuality
+            """)
+        XCTAssertEqual(driver.quality?.title, "Quality")
+        XCTAssertEqual(driver.quality?.choices.map(\.label), ["Draft", "Normal"])
+        XCTAssertTrue(try XCTUnwrap(Calibration.page(size: a4)?.page(at: 0)?.string).contains("TOP"))
+
+        // Captures en anglais, aussi utilisées dans la présentation du projet.
+        let source = FileManager.default.temporaryDirectory.appendingPathComponent("sample.pdf")
+        try Self.samplePDF().write(to: source)
+        let model = AppModel()
+        model.open(source)
+        func shot(_ name: String, _ root: some View, _ size: CGSize?) async throws {
+            let view = NSHostingView(rootView: root.environmentObject(model).background(Color(nsColor: .windowBackgroundColor)))
+            let window = NSWindow(contentRect: CGRect(origin: CGPoint(x: -5000, y: -5000), size: size ?? view.fittingSize),
+                                  styleMask: [.borderless], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.appearance = NSAppearance(named: .darkAqua)
+            window.contentView = view
+            window.orderBack(nil)
+            defer { window.close() }
+            let image = await settled(view)
+            try XCTUnwrap(image).representation(using: .png, properties: [:])?
+                .write(to: FileManager.default.temporaryDirectory.appendingPathComponent("epreuve-en-\(name).png"))
+        }
+        let window = CGSize(width: 1180, height: 1240)
+        model.settings.duplex = .book
+        try await shot("preview", ContentView(), window)
+        let duplex = ManualDuplex(layout: try XCTUnwrap(model.layout), copies: 1, driverReverses: true, path: .smartTank)
+        try await shot("two-sided", FlipGuide(duplex: duplex, renderer: try XCTUnwrap(model.thumbnailRenderer)), nil)
+        var check = duplex
+        check.trialSent()
+        try await shot("check", FlipGuide(duplex: check, renderer: try XCTUnwrap(model.thumbnailRenderer)), nil)
+        for printed in [false, true] {
+            try await shot("setup\(printed ? 2 : 1)", CalibrationView(calibration: .constant(Calibration(next: .print, printed: printed))), nil)
+        }
+        model.settings.duplex = .off
+        model.settings.poster = .sheets
+        model.settings.posterSheets = 3
+        try await shot("poster", ContentView(), window)
+        try await shot("info", DocumentInfoView(info: try XCTUnwrap(model.info)), nil)
+    }
+
     private let a4 = CGSize(width: 595, height: 842)
 
     private func layout(_ sizes: [CGSize], _ change: (inout PrintSettings) -> Void = { _ in }) -> SheetLayout {

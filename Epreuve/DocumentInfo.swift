@@ -19,29 +19,29 @@ struct DocumentInfo: Equatable {
         }
         if each.count == 1 { self = each[0]; return }
         let pages = files.reduce(0) { $0 + $1.sizes.count }
-        let weight = Int64(files.reduce(0) { $0 + $1.byteCount }).formatted(.byteCount(style: .file).locale(Self.french))
-        summary = "\(files.count) fichiers · \(pages) pages · \(weight)"
-        file = [Row(label: "Fichiers", value: "\(files.count)"), Row(label: "Pages", value: "\(pages)"),
-                Row(label: "Taille totale", value: weight)]
+        let weight = Int64(files.reduce(0) { $0 + $1.byteCount }).formatted(.byteCount(style: .file).locale(Language.locale))
+        summary = L("\(files.count) fichiers · \(pages) pages · \(weight)", "\(files.count) files · \(pages) pages · \(weight)")
+        file = [Row(label: L("Fichiers", "Files"), value: "\(files.count)"), Row(label: "Pages", value: "\(pages)"),
+                Row(label: L("Taille totale", "Total size"), value: weight)]
         metadata = []
         children = each
     }
 
     init(document: PDFDocument, sizes: [CGSize], byteCount: Int, url: URL, imageRows: [Row]? = nil) {
-        let weight = Int64(byteCount).formatted(.byteCount(style: .file).locale(Self.french))
+        let weight = Int64(byteCount).formatted(.byteCount(style: .file).locale(Language.locale))
         let groups = Self.pageSizes(sizes)
         let pages = "\(sizes.count) page\(sizes.count > 1 ? "s" : "")"
-        summary = [pages, groups.count == 1 ? groups[0].name : "\(groups.count) formats de page", weight].joined(separator: " · ")
+        summary = [pages, groups.count == 1 ? groups[0].name : L("\(groups.count) formats de page", "\(groups.count) page sizes"), weight].joined(separator: " · ")
 
         file = [
-            Row(label: "Fichier", value: url.lastPathComponent),
-            Row(label: "Dossier", value: (url.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath),
-            Row(label: "Taille du fichier", value: weight),
+            Row(label: L("Fichier", "File"), value: url.lastPathComponent),
+            Row(label: L("Dossier", "Folder"), value: (url.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath),
+            Row(label: L("Taille du fichier", "File size"), value: weight),
             Row(label: "Pages", value: "\(sizes.count)"),
-            Row(label: groups.count > 1 ? "Formats des pages" : "Format des pages", value: groups.count == 1 ? groups[0].name
+            Row(label: groups.count > 1 ? L("Formats des pages", "Page sizes") : L("Format des pages", "Page size"), value: groups.count == 1 ? groups[0].name
                 : groups.map { "\($0.name) (\($0.count) page\($0.count > 1 ? "s" : ""))" }.joined(separator: "\n")),
-            Row(label: "Version PDF", value: "\(document.majorVersion).\(document.minorVersion)"),
-            Row(label: "Protégé", value: document.isEncrypted ? "Oui" : "Non"),
+            Row(label: L("Version PDF", "PDF version"), value: "\(document.majorVersion).\(document.minorVersion)"),
+            Row(label: L("Protégé", "Protected"), value: document.isEncrypted ? L("Oui", "Yes") : L("Non", "No")),
         ]
 
         if let imageRows {
@@ -57,19 +57,17 @@ struct DocumentInfo: Equatable {
             switch a[key] {
             case let s as String: value = s
             case let list as [String]: value = list.joined(separator: ", ")
-            case let d as Date: value = d.formatted(Date.FormatStyle(date: .long, time: .shortened, locale: Self.french))
+            case let d as Date: value = d.formatted(Date.FormatStyle(date: .long, time: .shortened, locale: Language.locale))
             default: value = nil
             }
             let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines)
             return trimmed?.isEmpty == false ? trimmed : nil
         }
-        metadata = [("Titre", PDFDocumentAttribute.titleAttribute), ("Auteur", .authorAttribute), ("Sujet", .subjectAttribute),
-                    ("Mots-clés", .keywordsAttribute), ("Créé avec", .creatorAttribute), ("Converti par", .producerAttribute),
-                    ("Créé le", .creationDateAttribute), ("Modifié le", .modificationDateAttribute)]
+        metadata = [(L("Titre", "Title"), PDFDocumentAttribute.titleAttribute), (L("Auteur", "Author"), .authorAttribute), (L("Sujet", "Subject"), .subjectAttribute),
+                    (L("Mots-clés", "Keywords"), .keywordsAttribute), (L("Créé avec", "Created with"), .creatorAttribute), (L("Converti par", "Converted by"), .producerAttribute),
+                    (L("Créé le", "Created"), .creationDateAttribute), (L("Modifié le", "Modified"), .modificationDateAttribute)]
             .compactMap { label, key in text(key).map { Row(label: label, value: $0) } }
     }
-
-    private static let french = Locale(identifier: "fr_FR")
 
     /// Formats différents, dans l'ordre d'apparition.
     static func pageSizes(_ sizes: [CGSize]) -> [(name: String, count: Int)] {
@@ -84,12 +82,12 @@ struct DocumentInfo: Equatable {
     /// « A4 paysage (29,7 × 21 cm) » ou « 25 × 25 cm ».
     static func sizeName(_ size: CGSize) -> String {
         let mm = [size.width, size.height].map { $0 / LayoutEngine.pointsPerMM }
-        let cm = mm.map { Double($0 / 10).formatted(.number.precision(.fractionLength(0...1)).locale(french)) }
+        let cm = mm.map { Double($0 / 10).formatted(.number.precision(.fractionLength(0...1)).locale(Language.locale)) }
             .joined(separator: " × ") + " cm"
         let known: [(String, CGFloat, CGFloat)] = [("A3", 297, 420), ("A4", 210, 297), ("A5", 148, 210), ("A6", 105, 148),
-                                                   ("Lettre US", 215.9, 279.4)]
+                                                   (L("Lettre US", "US Letter"), 215.9, 279.4)]
         guard let match = known.first(where: { abs($0.1 - mm.min()!) < 1.5 && abs($0.2 - mm.max()!) < 1.5 }) else { return cm }
-        return "\(match.0) \(size.width > size.height ? "paysage" : "portrait") (\(cm))"
+        return "\(match.0) \(size.width > size.height ? L("paysage", "landscape") : "portrait") (\(cm))"
     }
 }
 
@@ -107,10 +105,10 @@ struct DocumentInfoView: View {
                 if info.children.isEmpty {
                     Divider()
                     if info.metadata.isEmpty {
-                        Text("Métadonnées").font(.headline)
-                        Text("Ce fichier n'en contient aucune.").foregroundStyle(.secondary)
+                        Text(L("Métadonnées", "Metadata")).font(.headline)
+                        Text(L("Ce fichier n'en contient aucune.", "This file has none.")).foregroundStyle(.secondary)
                     } else {
-                        section("Métadonnées", info.metadata)
+                        section(L("Métadonnées", "Metadata"), info.metadata)
                     }
                 }
             }

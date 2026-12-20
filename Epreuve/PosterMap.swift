@@ -40,7 +40,8 @@ struct PosterMap: View {
             }
             .frame(width: total.width * k, height: total.height * k, alignment: .topLeading)
             .clipped()
-            Text("Page \(placement.pageIndex + 1) : \(DocumentInfo.sizeName(poster)), \(tile.columns) × \(tile.rows) feuilles")
+            Text(L("Page \(placement.pageIndex + 1) : \(DocumentInfo.sizeName(poster)), \(tile.columns) × \(tile.rows) feuilles",
+                   "Page \(placement.pageIndex + 1): \(DocumentInfo.sizeName(poster)), \(tile.columns) × \(tile.rows) sheets"))
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
         .task(id: Key(source: placement.source, doc: documentID)) {

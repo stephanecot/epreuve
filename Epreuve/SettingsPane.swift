@@ -10,28 +10,28 @@ struct SettingsPane: View {
                     printerSection
                     Divider()
                     if model.hasSpreads {
-                        tiles("Doubles pages", $model.settings.splitSpreads, [
-                            (false, "Entières", "book.pages"), (true, "Séparées", "rectangle.portrait.on.rectangle.portrait")])
+                        tiles(L("Doubles pages", "Spreads"), $model.settings.splitSpreads, [
+                            (false, L("Entières", "Whole"), "book.pages"), (true, L("Séparées", "Split"), "rectangle.portrait.on.rectangle.portrait")])
                     }
                     tiles("Orientation", $model.settings.orientation, [
                         (.auto, "Auto", "wand.and.stars"), (.portrait, "Portrait", "rectangle.portrait"),
-                        (.landscape, "Paysage", "rectangle")])
+                        (.landscape, L("Paysage", "Landscape"), "rectangle")])
                     posterSection
                     if model.settings.poster == .off {
                     duplexSection
-                    tiles("Pages par feuille", $model.settings.pagesPerSheet, [
+                    tiles(L("Pages par feuille", "Pages per sheet"), $model.settings.pagesPerSheet, [
                         (1, "1", "rectangle.portrait"), (2, "2", "rectangle.split.2x1"),
                         (4, "4", "rectangle.split.2x2"), (6, "6", "rectangle.split.3x1"),
                         (9, "9", "rectangle.split.3x3")])
                     if model.settings.pagesPerSheet > 1 {
-                        Toggle("Encadrer chaque page", isOn: $model.settings.drawBorders)
+                        Toggle(L("Encadrer chaque page", "Draw a border around each page"), isOn: $model.settings.drawBorders)
                     } else {
                         scaleSection
                     }
                     }
                     if model.settings.poster != .off || model.settings.pagesPerSheet > 1 || model.settings.scaleMode == .fit { marginSection }
                     if model.files.count > 1 && model.settings.poster == .off && !model.mixesFiles {
-                        Toggle("Commencer chaque fichier sur une nouvelle feuille", isOn: $model.settings.separateFiles)
+                        Toggle(L("Commencer chaque fichier sur une nouvelle feuille", "Start each file on a new sheet"), isOn: $model.settings.separateFiles)
                     }
                     pagesSection
                 }
@@ -46,26 +46,26 @@ struct SettingsPane: View {
 
     private var printerSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            heading("Imprimante")
+            heading(L("Imprimante", "Printer"))
             if model.printers.isEmpty {
-                Text("Aucune imprimante. Ajoute-en une dans Réglages Système.").foregroundStyle(.secondary)
+                Text(L("Aucune imprimante. Ajoute-en une dans Réglages Système.", "No printer. Add one in System Settings.")).foregroundStyle(.secondary)
             } else {
-                Picker("Imprimante", selection: $model.printerID) {
+                Picker(L("Imprimante", "Printer"), selection: $model.printerID) {
                     ForEach(model.printers) { Text($0.name).tag(Optional($0.id)) }
                 }
-                Picker("Papier", selection: $model.paperID) {
+                Picker(L("Papier", "Paper"), selection: $model.paperID) {
                     ForEach(model.printer?.papers ?? []) { Text($0.name).tag(Optional($0.id)) }
                 }
             }
-            Text("Couleur").font(.headline).padding(.top, 8)
+            Text(L("Couleur", "Color")).font(.headline).padding(.top, 8)
             if model.supportsColor {
-                Picker("Couleur", selection: $model.settings.grayscale) {
-                    Text("Couleur").tag(false)
-                    Text("Noir et blanc").tag(true)
+                Picker(L("Couleur", "Color"), selection: $model.settings.grayscale) {
+                    Text(L("Couleur", "Color")).tag(false)
+                    Text(L("Noir et blanc", "Black & white")).tag(true)
                 }
                 .pickerStyle(.segmented)
             } else {
-                Text("Cette imprimante imprime en noir et blanc.").font(.callout).foregroundStyle(.secondary)
+                Text(L("Cette imprimante imprime en noir et blanc.", "This printer prints in black and white.")).font(.callout).foregroundStyle(.secondary)
             }
             if let option = model.printer?.driver.quality {
                 Text(option.title).font(.headline).padding(.top, 8)
@@ -86,13 +86,13 @@ struct SettingsPane: View {
 
     private var duplexSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            tiles("Recto verso", $model.settings.duplex, [
-                (.off, "Non", "doc"), (.book, "Livre", "book"), (.notepad, "Calepin", "note.text")])
+            tiles(L("Recto verso", "Two-sided"), $model.settings.duplex, [
+                (.off, L("Non", "Off"), "doc"), (.book, L("Livre", "Book"), "book"), (.notepad, L("Calepin", "Notepad"), "note.text")])
             if model.settings.duplex != .off {
-                Text(model.settings.duplex == .book ? "Les feuilles se tournent par le côté." : "Les feuilles se tournent par le haut.")
+                Text(model.settings.duplex == .book ? L("Les feuilles se tournent par le côté.", "Sheets turn sideways.") : L("Les feuilles se tournent par le haut.", "Sheets turn over the top."))
                     .font(.callout).foregroundStyle(.secondary)
                 if model.manualDuplex {
-                    Label("Cette imprimante ne retourne pas le papier seule. Je te guiderai pour retourner la pile.",
+                    Label(L("Cette imprimante ne retourne pas le papier seule. Je te guiderai pour retourner la pile.", "This printer can't flip the paper itself. You'll be guided to flip the stack."),
                           systemImage: "hand.raised")
                         .font(.callout).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -103,11 +103,12 @@ struct SettingsPane: View {
 
     private var posterSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            tiles("Affiche sur plusieurs feuilles", $model.settings.poster, [
-                (.off, "Non", "doc"), (.actual, "Taille réelle", "ruler"), (.sheets, "Agrandir", "square.grid.2x2")])
+            tiles(L("Affiche sur plusieurs feuilles", "Poster over several sheets"), $model.settings.poster, [
+                (.off, L("Non", "Off"), "doc"), (.actual, L("Taille réelle", "Actual size"), "ruler"), (.sheets, L("Agrandir", "Enlarge"), "square.grid.2x2")])
             if model.settings.poster == .sheets {
                 Stepper(value: $model.settings.posterSheets, in: 1...10) {
-                    Text("Largeur : \(model.settings.posterSheets) feuille\(model.settings.posterSheets > 1 ? "s" : "")")
+                    Text(L("Largeur : \(model.settings.posterSheets) feuille\(model.settings.posterSheets > 1 ? "s" : "")",
+                           "Width: \(model.settings.posterSheets) sheet\(model.settings.posterSheets > 1 ? "s" : "")"))
                 }
             }
             if model.settings.poster != .off {
@@ -116,11 +117,11 @@ struct SettingsPane: View {
                     PosterMap(placement: placement, tile: tile, renderer: renderer, documentID: model.documentID)
                 }
                 HStack {
-                    Text("Collage")
-                    Slider(value: $model.settings.posterOverlapMM, in: 0...25).accessibilityLabel("Bande de collage")
+                    Text(L("Collage", "Overlap"))
+                    Slider(value: $model.settings.posterOverlapMM, in: 0...25).accessibilityLabel(L("Bande de collage", "Overlap strip"))
                     Text("\(Int(model.settings.posterOverlapMM.rounded())) mm").monospacedDigit().frame(width: 46, alignment: .trailing)
                 }
-                Text("Coupe les marges gauche et haute de chaque feuille, puis colle-la sur le pointillé de la précédente.")
+                Text(L("Coupe les marges gauche et haute de chaque feuille, puis colle-la sur le pointillé de la précédente.", "Cut the left and top margins off each sheet, then glue it along the dotted line of the previous one."))
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -128,14 +129,14 @@ struct SettingsPane: View {
 
     private var scaleSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            tiles("Taille", $model.settings.scaleMode, [
-                (.fit, "Ajuster", "arrow.up.left.and.arrow.down.right"), (.actual, "Réelle", "ruler"),
-                (.custom, "Choisir", "percent")])
+            tiles(L("Taille", "Size"), $model.settings.scaleMode, [
+                (.fit, L("Ajuster", "Fit"), "arrow.up.left.and.arrow.down.right"), (.actual, L("Réelle", "Actual"), "ruler"),
+                (.custom, L("Choisir", "Custom"), "percent")])
             if model.settings.scaleMode == .custom {
                 HStack {
                     Slider(value: $model.settings.customPercent, in: 10...200)
-                        .accessibilityLabel("Échelle")
-                    Text("\(Int(model.settings.customPercent.rounded())) %").monospacedDigit().frame(width: 50, alignment: .trailing)
+                        .accessibilityLabel(L("Échelle", "Scale"))
+                    Text(L("\(Int(model.settings.customPercent.rounded())) %", "\(Int(model.settings.customPercent.rounded()))%")).monospacedDigit().frame(width: 50, alignment: .trailing)
                 }
             }
         }
@@ -143,9 +144,9 @@ struct SettingsPane: View {
 
     private var marginSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            heading("Marges")
+            heading(L("Marges", "Margins"))
             HStack {
-                Slider(value: $model.settings.marginMM, in: 0...40).accessibilityLabel("Marges")
+                Slider(value: $model.settings.marginMM, in: 0...40).accessibilityLabel(L("Marges", "Margins"))
                 Text(model.settings.marginMM < 0.5 ? "Minimum" : "\(Int(model.settings.marginMM.rounded())) mm")
                     .monospacedDigit().frame(width: 66, alignment: .trailing)
             }
@@ -154,16 +155,16 @@ struct SettingsPane: View {
 
     private var pagesSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            heading("Pages à imprimer")
-            TextField("Toutes, ou par exemple 1-3, 5", text: $model.settings.rangeText)
+            heading(L("Pages à imprimer", "Pages to print"))
+            TextField(L("Toutes, ou par exemple 1-3, 5", "All, or for example 1-3, 5"), text: $model.settings.rangeText)
                 .textFieldStyle(.roundedBorder)
             if !model.rangeIsValid {
-                Text("Indique des pages entre 1 et \(model.pageCount).").font(.callout).foregroundStyle(.red)
+                Text(L("Indique des pages entre 1 et \(model.pageCount).", "Enter pages between 1 and \(model.pageCount).")).font(.callout).foregroundStyle(.red)
             }
             Picker("", selection: $model.settings.subset) {
-                Text("Toutes").tag(PageSubset.all)
-                Text("Impaires").tag(PageSubset.odd)
-                Text("Paires").tag(PageSubset.even)
+                Text(L("Toutes", "All")).tag(PageSubset.all)
+                Text(L("Impaires", "Odd")).tag(PageSubset.odd)
+                Text(L("Paires", "Even")).tag(PageSubset.even)
             }
             .pickerStyle(.segmented).labelsHidden()
         }
@@ -176,11 +177,11 @@ struct SettingsPane: View {
             }
             Text(summary).font(.callout).foregroundStyle(.secondary)
             Toggle(isOn: $model.simulate) {
-                Text("Simuler sans papier")
+                Text(L("Simuler sans papier", "Simulate without paper"))
             }
-            .help("Crée un PDF des feuilles au lieu de les envoyer à l'imprimante")
+            .help(L("Crée un PDF des feuilles au lieu de les envoyer à l'imprimante", "Creates a PDF of the sheets instead of sending them to the printer"))
             Button { model.print() } label: {
-                Label(model.simulate ? "Simuler l'impression" : "Imprimer",
+                Label(model.simulate ? L("Simuler l'impression", "Simulate printing") : L("Imprimer", "Print"),
                       systemImage: model.simulate ? "doc.text.magnifyingglass" : "printer").frame(maxWidth: .infinity).padding(.vertical, 4)
             }
             .buttonStyle(.borderedProminent).controlSize(.large)
@@ -190,10 +191,10 @@ struct SettingsPane: View {
     }
 
     private var summary: String {
-        guard let l = model.layout else { return "Aucun document ouvert" }
+        guard let l = model.layout else { return L("Aucun document ouvert", "No document open") }
         let sheets = l.sheetCount * model.settings.copies
-        var parts = ["\(sheets) feuille\(sheets > 1 ? "s" : "")", l.landscape ? "paysage" : "portrait"]
-        if let scale = l.sides.first?.placements.first?.scale { parts.append("échelle \(Int((scale * 100).rounded())) %") }
+        var parts = [L("\(sheets) feuille\(sheets > 1 ? "s" : "")", "\(sheets) sheet\(sheets == 1 ? "" : "s")"), l.landscape ? L("paysage", "landscape") : "portrait"]
+        if let scale = l.sides.first?.placements.first?.scale { parts.append(L("échelle \(Int((scale * 100).rounded())) %", "scale \(Int((scale * 100).rounded()))%")) }
         return parts.joined(separator: " · ")
     }
 
@@ -218,7 +219,7 @@ struct SettingsPane: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("\(title) : \(option.1)")
+                    .accessibilityLabel(L("\(title) : \(option.1)", "\(title): \(option.1)"))
                     .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }

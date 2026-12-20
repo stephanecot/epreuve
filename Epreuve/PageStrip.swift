@@ -30,16 +30,16 @@ struct PageStrip: View {
             VStack(spacing: 4) {
                 Text("Pages").font(.headline)
                 if model.settings.excluded.isEmpty && model.settings.order.isEmpty {
-                    Text("Coché = imprimé").font(.caption).foregroundStyle(.secondary)
+                    Text(L("Coché = imprimé", "Checked = printed")).font(.caption).foregroundStyle(.secondary)
                 }
                 if !model.settings.excluded.isEmpty {
-                    Button("Tout cocher") { model.settings.excluded = [] }
+                    Button(L("Tout cocher", "Check all")) { model.settings.excluded = [] }
                         .buttonStyle(.link).font(.caption)
                 }
                 if !model.settings.order.isEmpty {
-                    Button("Ordre d'origine") { model.settings.order = [] }
+                    Button(L("Ordre d'origine", "Original order")) { model.settings.order = [] }
                         .buttonStyle(.link).font(.caption)
-                        .help("Remettre les pages dans l'ordre du document")
+                        .help(L("Remettre les pages dans l'ordre du document", "Put the pages back in document order"))
                 }
             }
             .padding(.vertical, 6).frame(minHeight: 50)
@@ -81,9 +81,9 @@ struct PageStrip: View {
             .task(id: drag != nil) { await scrollNearEdges() }
             .onChange(of: dragging) { _, active in if !active { drag = nil } }   // geste interrompu
             Divider()
-            Button("Ajouter", systemImage: "plus") { model.chooseFile(adding: true) }
+            Button(L("Ajouter", "Add"), systemImage: "plus") { model.chooseFile(adding: true) }
                 .buttonStyle(.borderless).frame(height: 38)
-                .help("Ajouter des PDF ou des images à la suite (⇧⌘O)")
+                .help(L("Ajouter des PDF ou des images à la suite (⇧⌘O)", "Add PDFs or images to the end (⇧⌘O)"))
         }
         .frame(width: 128)
         .background(Color(nsColor: .windowBackgroundColor))
@@ -180,11 +180,11 @@ struct FileHeader: View {
 
     var body: some View {
         Menu {
-            Button("Monter", systemImage: "arrow.up") { model.moveFile(file.id, by: -1) }.disabled(position == 0)
-            Button("Descendre", systemImage: "arrow.down") { model.moveFile(file.id, by: 1) }
+            Button(L("Monter", "Move Up"), systemImage: "arrow.up") { model.moveFile(file.id, by: -1) }.disabled(position == 0)
+            Button(L("Descendre", "Move Down"), systemImage: "arrow.down") { model.moveFile(file.id, by: 1) }
                 .disabled(position >= model.files.count - 1)
             Divider()
-            Button("Retirer", systemImage: "trash") { model.removeFile(file.id) }
+            Button(L("Retirer", "Remove"), systemImage: "trash") { model.removeFile(file.id) }
         } label: {
             Text(file.name).font(.caption.bold()).lineLimit(1).truncationMode(.middle)
         }
@@ -192,7 +192,7 @@ struct FileHeader: View {
         .padding(.horizontal, 6).padding(.vertical, 4)
         .background(Color.accentColor.opacity(0.18), in: RoundedRectangle(cornerRadius: 5))
         .padding(.horizontal, 8)
-        .help(file.name + " : déplacer ou retirer")
+        .help(file.name + L(" : déplacer ou retirer", ": move or remove"))
     }
 }
 
@@ -229,8 +229,8 @@ struct PageThumbnail: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help("Clic : afficher la page \(number). Glisser : changer sa place.")
-            .accessibilityLabel("Afficher la page \(number)")
+            .help(L("Clic : afficher la page \(number). Glisser : changer sa place.", "Click to show page \(number). Drag to move it."))
+            .accessibilityLabel(L("Afficher la page \(number)", "Show page \(number)"))
             .overlay(alignment: .topTrailing) { PrintCheckbox(page: number - 1).padding(3) }
             Text("\(number)").font(.caption).foregroundStyle(printed ? .primary : .secondary)
         }
@@ -238,11 +238,11 @@ struct PageThumbnail: View {
         .contentShape(Rectangle())
         .contextMenu {
             let last = model.pageCount - 1
-            Button("Monter", systemImage: "arrow.up") { model.movePage(number - 1, to: rank - 1) }.disabled(rank == 0)
-            Button("Descendre", systemImage: "arrow.down") { model.movePage(number - 1, to: rank + 2) }.disabled(rank == last)
+            Button(L("Monter", "Move Up"), systemImage: "arrow.up") { model.movePage(number - 1, to: rank - 1) }.disabled(rank == 0)
+            Button(L("Descendre", "Move Down"), systemImage: "arrow.down") { model.movePage(number - 1, to: rank + 2) }.disabled(rank == last)
             Divider()
-            Button("Mettre au début", systemImage: "arrow.up.to.line") { model.movePage(number - 1, to: 0) }.disabled(rank == 0)
-            Button("Mettre à la fin", systemImage: "arrow.down.to.line") { model.movePage(number - 1, to: last + 1) }.disabled(rank == last)
+            Button(L("Mettre au début", "Move to Start"), systemImage: "arrow.up.to.line") { model.movePage(number - 1, to: 0) }.disabled(rank == 0)
+            Button(L("Mettre à la fin", "Move to End"), systemImage: "arrow.down.to.line") { model.movePage(number - 1, to: last + 1) }.disabled(rank == last)
         }
         .popover(isPresented: $showsPage, arrowEdge: .trailing) {
             PagePeek(source: source, number: number, renderer: renderer)
@@ -259,13 +259,13 @@ struct PrintCheckbox: View {
     let page: Int
 
     var body: some View {
-        Toggle("Imprimer la page \(page + 1)", isOn: Binding(
+        Toggle(L("Imprimer la page \(page + 1)", "Print page \(page + 1)"), isOn: Binding(
             get: { !model.settings.excluded.contains(page) },
             set: { _ in model.toggleExcluded(page) }))
             .toggleStyle(.checkbox).labelsHidden()
             .padding(3)
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 5))
-            .help("Décoche pour ne pas imprimer la page \(page + 1)")
+            .help(L("Décoche pour ne pas imprimer la page \(page + 1)", "Uncheck to skip page \(page + 1)"))
     }
 }
 
@@ -284,7 +284,7 @@ struct PagePeek: View {
                 if let image { Image(decorative: image, scale: 1).resizable().interpolation(.high) } else { ProgressView() }
             }
             .frame(width: source.region.width * k, height: source.region.height * k)
-            Text("Page \(number) · ne sera pas imprimée").foregroundStyle(.secondary)
+            Text(L("Page \(number) · ne sera pas imprimée", "Page \(number) · will not be printed")).foregroundStyle(.secondary)
         }
         .padding(14)
         .task { image = await renderer.thumbnail(source, maxPixels: 1000) }

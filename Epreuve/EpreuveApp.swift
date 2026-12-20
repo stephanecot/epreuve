@@ -13,21 +13,21 @@ struct EpreuveApp: App {
         .defaultSize(width: 1180, height: 820)
         .commands {
             CommandGroup(replacing: .newItem) {
-                Button("Ouvrir…") { model.chooseFile() }.keyboardShortcut("o")
-                Button("Ajouter des fichiers…") { model.chooseFile(adding: true) }
+                Button(L("Ouvrir…", "Open…")) { model.chooseFile() }.keyboardShortcut("o")
+                Button(L("Ajouter des fichiers…", "Add Files…")) { model.chooseFile(adding: true) }
                     .keyboardShortcut("o", modifiers: [.command, .shift]).disabled(model.document == nil)
             }
             CommandGroup(after: .newItem) {
-                Button("Infos du document") { model.showsInfo.toggle() }
+                Button(L("Infos du document", "Document Info")) { model.showsInfo.toggle() }
                     .keyboardShortcut("i").disabled(model.info == nil)
             }
             CommandGroup(replacing: .printItem) {
-                Button("Enregistrer la mise en page en PDF…") { model.exportPDF() }
+                Button(L("Enregistrer la mise en page en PDF…", "Save Layout as PDF…")) { model.exportPDF() }
                     .keyboardShortcut("s").disabled(!model.canPrint)
                 Divider()
-                Button(model.simulate ? "Simuler l'impression" : "Imprimer") { model.print() }.keyboardShortcut("p").disabled(!model.canPrint)
-                Button("Imprimer seulement les versos…") { model.startBacks() }.disabled(!model.canPrintBacks)
-                Button("Régler le recto verso manuel…") { model.startCalibration() }.disabled(!model.canCalibrate)
+                Button(model.simulate ? L("Simuler l'impression", "Simulate Printing") : L("Imprimer", "Print")) { model.print() }.keyboardShortcut("p").disabled(!model.canPrint)
+                Button(L("Imprimer seulement les versos…", "Print Back Sides Only…")) { model.startBacks() }.disabled(!model.canPrintBacks)
+                Button(L("Régler le recto verso manuel…", "Set Up Manual Two-Sided Printing…")) { model.startCalibration() }.disabled(!model.canCalibrate)
             }
         }
     }

@@ -26,12 +26,12 @@ struct SourceFile: Identifiable {
     init(url: URL, askPassword: (String) -> String?) throws {
         self.url = url
         let name = url.lastPathComponent
-        guard let raw = try? Data(contentsOf: url) else { throw Failure.message("« \(name) » ne peut pas être lu.") }
+        guard let raw = try? Data(contentsOf: url) else { throw Failure.message(L("« \(name) » ne peut pas être lu.", "“\(name)” can't be read.")) }
         byteCount = raw.count
         isImage = UTType(filenameExtension: url.pathExtension)?.conforms(to: .image) == true
         if isImage {
             guard let converted = ImageConverter.pdf(from: raw) else {
-                throw Failure.message("« \(name) » n'est pas une image lisible.")
+                throw Failure.message(L("« \(name) » n'est pas une image lisible.", "“\(name)” is not a readable image."))
             }
             data = converted.data
             imageRows = converted.rows
@@ -39,16 +39,16 @@ struct SourceFile: Identifiable {
             data = raw
             imageRows = []
         }
-        guard let doc = PDFDocument(data: data) else { throw Failure.message("« \(name) » n'est pas un PDF lisible.") }
+        guard let doc = PDFDocument(data: data) else { throw Failure.message(L("« \(name) » n'est pas un PDF lisible.", "“\(name)” is not a readable PDF.")) }
         var typed: String?
         if doc.isLocked {
             typed = askPassword(name)
             guard let typed else { throw Failure.cancelled }
-            guard doc.unlock(withPassword: typed) else { throw Failure.message("Mot de passe incorrect pour « \(name) ».") }
+            guard doc.unlock(withPassword: typed) else { throw Failure.message(L("Mot de passe incorrect pour « \(name) ».", "Incorrect password for “\(name)”.")) }
         }
         password = typed
-        guard doc.allowsPrinting else { throw Failure.message("L'auteur de « \(name) » a interdit son impression.") }
-        guard doc.pageCount > 0 else { throw Failure.message("« \(name) » ne contient aucune page.") }
+        guard doc.allowsPrinting else { throw Failure.message(L("L'auteur de « \(name) » a interdit son impression.", "The author of “\(name)” does not allow printing.")) }
+        guard doc.pageCount > 0 else { throw Failure.message(L("« \(name) » ne contient aucune page.", "“\(name)” has no pages.")) }
         document = doc
         sizes = (0..<doc.pageCount).map { i in
             guard let page = doc.page(at: i) else { return .zero }
@@ -101,8 +101,8 @@ enum ImageConverter {
                 rows.append(.init(label: "Image", value: "\(shown.0) × \(shown.1) pixels"))
                 let tiff = p[kCGImagePropertyTIFFDictionary] as? [CFString: Any]
                 let exif = p[kCGImagePropertyExifDictionary] as? [CFString: Any]
-                if let camera = tiff?[kCGImagePropertyTIFFModel] as? String { rows.append(.init(label: "Appareil", value: camera)) }
-                if let date = exif?[kCGImagePropertyExifDateTimeOriginal] as? String { rows.append(.init(label: "Prise le", value: date)) }
+                if let camera = tiff?[kCGImagePropertyTIFFModel] as? String { rows.append(.init(label: L("Appareil", "Camera"), value: camera)) }
+                if let date = exif?[kCGImagePropertyExifDateTimeOriginal] as? String { rows.append(.init(label: L("Prise le", "Taken"), value: date)) }
             }
         }
         ctx.closePDF()

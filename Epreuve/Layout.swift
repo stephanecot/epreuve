@@ -130,7 +130,7 @@ struct SheetSide: Equatable {
         let n = placements.map { $0.pageIndex + 1 }
         guard let first = n.first, let last = n.last else { return nil }
         if n.count == 1 { return "page \(first)" }
-        return "pages " + (n == Array(first..<(first + n.count)) ? "\(first) à \(last)" : n.map(String.init).joined(separator: ", "))
+        return "pages " + (n == Array(first..<(first + n.count)) ? L("\(first) à \(last)", "\(first) to \(last)") : n.map(String.init).joined(separator: ", "))
     }
 }
 
