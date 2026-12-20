@@ -154,7 +154,8 @@ struct FlipGuide: View {
             Button("Annuler", role: .cancel) { model.manual = nil }.keyboardShortcut(.cancelAction)
             Button("Refaire le réglage…") { model.startCalibration() }.disabled(!model.canCalibrate)
             Spacer()
-            Button("Tout imprimer sans essai") { model.printRemainingBacks() }
+            // Proposé seulement quand un essai a déjà réussi sur cette imprimante : toute la pile est en jeu.
+            if model.trialSucceeded { Button("Tout imprimer sans essai") { model.printRemainingBacks() } }
             Button("Essayer avec une feuille") { model.printTrial() }.keyboardShortcut(.defaultAction)
         }
     }
@@ -197,9 +198,9 @@ struct FlipGuide: View {
             .fixedSize()
             Spacer()
             if duplex.pending.isEmpty {
-                Button("C'est bon, terminé") { model.manual = nil }.keyboardShortcut(.defaultAction)
+                Button("C'est bon, terminé") { model.confirmTrial(); model.manual = nil }.keyboardShortcut(.defaultAction)
             } else {
-                Button("C'est bon, imprimer le reste (\(duplex.pending.count))") { model.printRemainingBacks() }
+                Button("C'est bon, imprimer le reste (\(duplex.pending.count))") { model.confirmTrial(); model.printRemainingBacks() }
                     .keyboardShortcut(.defaultAction)
             }
         }

@@ -301,6 +301,7 @@ final class AppModel: ObservableObject {
     private func savePath(_ path: PaperPath) {
         guard let printer, let data = try? JSONEncoder().encode(path) else { return }
         UserDefaults.standard.set(data, forKey: "path-" + printer.id)
+        UserDefaults.standard.removeObject(forKey: "confirmed-" + printer.id)   // trajet changé : à revérifier
     }
 
     var canCalibrate: Bool { printer != nil && printer?.driver.supportsDuplex != true && !simulate }
@@ -335,6 +336,15 @@ final class AppModel: ObservableObject {
     func printTrial() {
         guard let m = manual else { return }
         afterSheetUpdate { if self.send(m.job(m.nextTrial)) { self.manual?.trialSent() } }
+    }
+
+    /// Un essai sur papier a-t-il déjà réussi avec cette imprimante ?
+    var trialSucceeded: Bool { simulate || printer.map { UserDefaults.standard.bool(forKey: "confirmed-" + $0.id) } ?? false }
+
+    func confirmTrial() {
+        guard !simulate, let printer, let m = manual else { return }
+        savePath(m.path)
+        UserDefaults.standard.set(true, forKey: "confirmed-" + printer.id)
     }
 
     func printRemainingBacks() {

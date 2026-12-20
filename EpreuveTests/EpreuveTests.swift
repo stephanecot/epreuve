@@ -257,6 +257,23 @@ final class EpreuveTests: XCTestCase {
         }
     }
 
+    /// Cas réel du 20 décembre 2026 : livret de 24 pages, la HP reprend la pile par le fond.
+    func testSmartTankBooklet() {
+        let l = layout(Array(repeating: a4, count: 24)) { $0.duplex = .book }
+        func backs(_ path: PaperPath) -> [Int: Int] {       // page recto : page verso
+            let m = ManualDuplex(layout: l, copies: 1, driverReverses: true, path: path)
+            let printed = Array(m.job(m.pending).reversed()).map { $0.placements[0].pageIndex + 1 }
+            return Dictionary(uniqueKeysWithValues: zip(stride(from: 1, to: 24, by: 2), printed))   // la feuille de la page 1 part en premier
+        }
+        XCTAssertEqual(backs(PaperPath())[1], 24, "l'erreur constatée")
+        XCTAssertEqual(backs(.smartTank), Dictionary(uniqueKeysWithValues: stride(from: 1, to: 24, by: 2).map { ($0, $0 + 1) }))
+        // Rattrapage : seulement les feuilles 13 à 23, encore vierges au dos.
+        let rest = layout(Array(repeating: a4, count: 24)) { $0.duplex = .book; $0.rangeText = "13-24" }
+        let m = ManualDuplex(layout: rest, copies: 1, driverReverses: true, path: .smartTank)
+        XCTAssertEqual(m.pages([m.nextTrial[0]]), "13, 14")
+        XCTAssertEqual(PaperPath.known(model: "HP Smart Tank 5100 series-AirPrint"), .smartTank)
+    }
+
     func testManualDuplexCorrections() {
         let l = layout(Array(repeating: a4, count: 8)) { $0.duplex = .book }
         func start() -> ManualDuplex {
@@ -371,13 +388,13 @@ final class EpreuveTests: XCTestCase {
         model.open(source)
         if let path = ProcessInfo.processInfo.environment["EPREUVE_PDF"] { model.open(URL(fileURLWithPath: path)) }
         let laser = PaperPath(tray: .drawer, printsOnVisibleSide: false, topEntersFirst: false, outputFaceUp: false)
-        for (name, duplex, orientation, check, path) in [("livre", DuplexMode.book, OrientationChoice.auto, false, PaperPath()),
-                                                         ("controle", .book, .auto, true, PaperPath()),
-                                                         ("paysage", .book, .landscape, false, PaperPath()),
+        for (name, duplex, orientation, check, path) in [("livre", DuplexMode.book, OrientationChoice.auto, false, PaperPath.smartTank),
+                                                         ("controle", .book, .auto, true, PaperPath.smartTank),
+                                                         ("paysage", .book, .landscape, false, PaperPath.smartTank),
                                                          ("tiroir", .book, .auto, false, laser)] {
             model.settings.duplex = duplex
             model.settings.orientation = orientation
-            var m = ManualDuplex(layout: try XCTUnwrap(model.layout), copies: 1, driverReverses: path == PaperPath(), path: path)
+            var m = ManualDuplex(layout: try XCTUnwrap(model.layout), copies: 1, driverReverses: path == PaperPath.smartTank, path: path)
             if check { m.trialSent() }
             let view = NSHostingView(rootView: FlipGuide(duplex: m, renderer: try XCTUnwrap(model.thumbnailRenderer))
                 .environmentObject(model).background(Color(nsColor: .windowBackgroundColor)))

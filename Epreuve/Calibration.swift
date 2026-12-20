@@ -1,7 +1,7 @@
 import PDFKit
 import SwiftUI
 
-/// Réglage du recto verso manuel avec une seule feuille. Trois questions suffisent à décrire n'importe quel bac.
+/// Réglage du recto verso manuel : deux feuilles marquées, une seule imprimée. Quatre questions suffisent à décrire n'importe quel bac.
 struct Calibration: Equatable {
     enum Next { case nothing, print, backs }
     var next: Next
@@ -32,6 +32,7 @@ struct Calibration: Equatable {
 struct CalibrationView: View {
     @EnvironmentObject var model: AppModel
     @Binding var calibration: Calibration
+    @State private var frontSheet: Bool?
     @State private var sameSide: Bool?
     @State private var nearTop: Bool?
     @State private var faceUp: Bool?
@@ -47,7 +48,7 @@ struct CalibrationView: View {
     }
 
     @ViewBuilder private var prepare: some View {
-        Text("\(model.printer?.name ?? "Cette imprimante") ne retourne pas le papier seule. Une feuille suffit pour apprendre dans quel sens elle le prend. Ce réglage n'est à faire qu'une fois.")
+        Text("\(model.printer?.name ?? "Cette imprimante") ne retourne pas le papier seule. Une page de réglage suffit pour apprendre comment elle le prend. Ce réglage n'est à faire qu'une fois.")
             .fixedSize(horizontal: false, vertical: true)
         Text("1. Comment est le bac ?").font(.headline)
         Picker("Bac", selection: $calibration.path.tray) {
@@ -55,13 +56,22 @@ struct CalibrationView: View {
             Text("Tiroir, la feuille est à plat").tag(PaperPath.Tray.drawer)
         }
         .pickerStyle(.segmented).labelsHidden()
-        Text("2. Mets une seule feuille blanche et dessine une croix dessus").font(.headline)
+        Text("2. Mets deux feuilles blanches, marquées d'une croix et d'un rond").font(.headline)
         HStack(spacing: 20) {
             ZStack(alignment: upright ? .bottom : .top) {
                 Rectangle().fill(.white).frame(width: 105, height: 148).shadow(radius: 3)
                 Text("✕").font(.system(size: 30, weight: .bold)).foregroundStyle(.orange).padding(8)
             }
-            Text("Sur la face que tu vois quand la feuille est dans le bac, près du bord **\(upright ? "du bas, celui qui entre dans l'imprimante" : "du fond, le plus loin de toi")**.")
+            .background(alignment: .topLeading) {
+                // La seconde feuille dépasse derrière la première.
+                ZStack(alignment: upright ? .bottomTrailing : .topTrailing) {
+                    Rectangle().fill(Color(white: 0.9)).frame(width: 105, height: 148).shadow(radius: 3)
+                    Text("○").font(.system(size: 26, weight: .bold)).foregroundStyle(.orange).padding(2)
+                }
+                .offset(x: 30, y: -8)
+            }
+            .padding(.trailing, 30).padding(.top, 8)
+            Text("La croix sur la feuille \(upright ? "de devant" : "du dessus"), le rond sur l'autre. Dessine-les sur la face que tu vois quand la feuille est dans le bac, près du bord **\(upright ? "du bas, celui qui entre dans l'imprimante" : "du fond, le plus loin de toi")**.")
                 .fixedSize(horizontal: false, vertical: true)
         }
         HStack {
@@ -74,19 +84,21 @@ struct CalibrationView: View {
 
     @ViewBuilder private var questions: some View {
         Text("Attends la feuille, regarde comment elle sort, puis réponds :")
-        question("La croix est…", "du même côté que le texte", "au dos du texte", $sameSide)
-        question("La croix est près du mot…", "HAUT", "BAS", $nearTop)
+        question("La feuille imprimée porte…", "la croix", "le rond", $frontSheet)
+        question("Cette marque est…", "du même côté que le texte", "au dos du texte", $sameSide)
+        question("Elle est près du mot…", "HAUT", "BAS", $nearTop)
         question("En sortant, la feuille montrait…", "le texte", "l'autre face", $faceUp)
         HStack {
             Button("Recommencer") { calibration.printed = false }
             Spacer()
             Button("Enregistrer") {
+                calibration.path.picksFromBack = frontSheet == false
                 calibration.path.printsOnVisibleSide = sameSide == true
                 calibration.path.topEntersFirst = nearTop == true
                 calibration.path.outputFaceUp = faceUp == true
                 model.finishCalibration(saving: true)
             }
-            .keyboardShortcut(.defaultAction).disabled(sameSide == nil || nearTop == nil || faceUp == nil)
+            .keyboardShortcut(.defaultAction).disabled(frontSheet == nil || sameSide == nil || nearTop == nil || faceUp == nil)
         }
     }
 

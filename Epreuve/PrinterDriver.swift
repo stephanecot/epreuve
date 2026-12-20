@@ -92,5 +92,7 @@ struct PaperPath: Codable, Equatable {
     var picksFromBack = false           // prend la feuille la plus éloignée de soi
 
     /// Modèles dont le trajet est connu ; les autres passent par la page de réglage.
-    static func known(model: String) -> PaperPath? { model.contains("Smart Tank 5") ? PaperPath() : nil }
+    static func known(model: String) -> PaperPath? { model.contains("Smart Tank 5") ? smartTank : nil }
+    /// Constaté sur papier : la feuille reprise en premier est celle du fond de la pile.
+    static let smartTank = PaperPath(picksFromBack: true)
 }
